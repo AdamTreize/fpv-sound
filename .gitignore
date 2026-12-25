@@ -1,0 +1,19 @@
+# Installation et fichiers recréés tout seuls
+.venv/
+__pycache__/
+journal.txt
+
+# Fichiers personnels
+courbes/
+exemple/
+chiffres_perso.npz
+reglages.json
+
+# Vidéos et sons
+*.mp4
+*.avi
+*.AVI
+*.mov
+*.mkv
+*.wav
+*.mp3
