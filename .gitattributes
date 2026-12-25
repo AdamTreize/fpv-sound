@@ -1,0 +1,2 @@
+# Windows a besoin des fins de ligne d'origine dans ce fichier
+*.bat -text
