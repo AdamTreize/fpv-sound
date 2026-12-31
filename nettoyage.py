@@ -23,11 +23,9 @@ def categories(garder=()):
          liste(os.path.join(tmp, "fpvson_*"), os.path.join(tmp, "fpvson_*", "mesure.wav"), os.path.join(tmp, "fpvsound_apercu_*.wav"))),
         ("cache", "Fichiers internes de Python", "Recréés tout seuls au prochain lancement.", True,
          liste(os.path.join(ici, "__pycache__", "*.pyc"))),
-        ("exemple", "Vidéo d'exemple", "La démo, juste là pour écouter.", True,
-         liste(os.path.join(ici, "exemple", "demo.mp4"))),
         ("courbes", "Courbes des gaz déjà lues", "Tes corrections sont dedans. Sans elles, il faudra refaire l'analyse.", False,
          liste(os.path.join(ici, "courbes", "*.npz"))),
-        ("perso", "Chiffres appris", "Ce que tu lui as montré avec « Apprendre ».", False,
+        ("perso", "Anciens chiffres appris", "Appris avant les profils. Les profils, eux, ne sont pas touchés.", False,
          liste(os.path.join(ici, "chiffres_perso.npz"))),
     ]
 

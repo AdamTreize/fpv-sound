@@ -14,19 +14,19 @@ THEMES = {
     "Classique": dict(
         style="plat", police="Segoe UI", fond="#16181d", panneau="#1f232b", texte="#eceff4", doux="#9aa3b2", eteint="#5d6675",
         sections=["#eceff4"] * 5, accent="#3ddc84", sur_accent="#0c1a12", ok="#3ddc84", alerte="#ffcc66", erreur="#ff8a80",
-        courbe="#3ddc84", tenu="#4a3b2a", grille="#2a2f3a", repere="#ffffff", champ="#11141a"),
+        courbe="#3ddc84", tenu="#4a3b2a", grille="#2a2f3a", repere="#ffffff", champ="#11141a", cle="#ffd54a"),
     "Cyberpunk": dict(
         style="cyber", police="Bahnschrift", fond="#020409", panneau="#050a1c", texte="#e6f7ff", doux="#86a3c7", eteint="#4a5a7d",
         sections=["#00e5ff", "#00e5ff", "#ff2fa8", "#ff2fa8", "#ffe600"], accent="#00e5ff", sur_accent="#ffffff",
-        ok="#00e5ff", alerte="#ffe600", erreur="#ff5470", courbe="#00f0ff", tenu="#4a0c3c", grille="#12264d", repere="#ffe600", champ="#070d24"),
+        ok="#00e5ff", alerte="#ffe600", erreur="#ff5470", courbe="#00f0ff", tenu="#4a0c3c", grille="#12264d", repere="#ffe600", champ="#070d24", cle="#ff2fa8"),
     "Noir et blanc": dict(
         style="hud", police="Bahnschrift", fond="#0b0b0b", panneau="#111111", texte="#ffffff", doux="#a8a8a8", eteint="#666666",
         sections=["#ffffff"] * 5, accent="#ffffff", sur_accent="#000000", ok="#ffffff", alerte="#ffffff", erreur="#ffffff",
-        courbe="#ffffff", tenu="#3a3a3a", grille="#2a2a2a", repere="#ffffff", champ="#000000"),
+        courbe="#ffffff", tenu="#3a3a3a", grille="#2a2a2a", repere="#ffffff", champ="#000000", cle="#ffffff"),
     "Liquid glass": dict(
         style="verre", police="Segoe UI", fond="#4b5872", panneau="#56637d", texte="#ffffff", doux="#e2e8f4", eteint="#a3aec4",
         sections=["#ffffff"] * 5, accent="#ffffff", sur_accent="#ffffff", ok="#d9fff0", alerte="#ffe9b0", erreur="#ffd0d0",
-        courbe="#ffffff", tenu="#7886a3", grille="#6f7d99", repere="#bfe6ff", champ="#3d4963"),
+        courbe="#ffffff", tenu="#7886a3", grille="#6f7d99", repere="#bfe6ff", champ="#3d4963", cle="#ffd54a"),
 }
 
 

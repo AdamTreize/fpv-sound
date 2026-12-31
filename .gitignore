@@ -7,6 +7,10 @@ journal.txt
 courbes/
 exemple/
 chiffres_perso.npz
+profils/
+sauvegarde*/
+essai_vent/
+test_polices/
 reglages.json
 
 # Vidéos et sons

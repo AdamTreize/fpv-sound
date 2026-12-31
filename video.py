@@ -74,9 +74,9 @@ def echantillon(chemin, lec, nb):
     return crops
 
 
-def calibrer(chemin, zone, crops=None):
+def calibrer(chemin, zone, crops=None, profil=None):
     """Prépare un lecteur pour la zone choisie."""
-    lec = Lecteur(zone)
+    lec = Lecteur(zone, profil=profil)
     crops = crops or echantillon(chemin, lec, 24)
     # les images de neige ou d'écran noir n'aident pas : on garde celles où quelque chose est lisible
     if lec.calibrer(crops):
@@ -90,7 +90,7 @@ def apprendre(chemin, lec, exemples):
     """Apprend une police inconnue : les exemples donnés par l'utilisateur, puis d'autres images de la même vidéo."""
     crops = echantillon(chemin, lec, 40)
     lec.apprendre(exemples, crops)
-    return calibrer(chemin, lec.zone, crops)
+    return calibrer(chemin, lec.zone, crops, lec.profil)
 
 def mouvement(prec, act):
     """(dx, dy, rotation en degrés, zoom) entre deux petites images en gris."""

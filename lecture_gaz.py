@@ -18,10 +18,41 @@ SEUIL, SEUIL_VIDE, MARGE = 0.62, 0.55, 0.012
 EPS = 0.02         # évite de « voir » des chiffres dans une zone unie
 
 
-def charger_modeles():
-    """{police: (T[10,WH,WW], W[10,WH,WW])}"""
+PROFILS = os.path.join(ICI, "profils")
+
+
+def fichier_profil(nom):
+    return os.path.join(PROFILS, nom + ".npz")
+
+
+def liste_profils():
+    if not os.path.isdir(PROFILS):
+        return []
+    return sorted((f[:-4] for f in os.listdir(PROFILS) if f.endswith(".npz")), key=str.lower)
+
+
+def lire_profil(nom):
+    """(T, W, {chiffre: [exemples montrés]})"""
+    with np.load(fichier_profil(nom)) as z:
+        return (z["T_perso"].astype(np.float32), z["W_perso"].astype(np.float32),
+                {d: list(z[f"S{d}"]) for d in range(10) if f"S{d}" in z.files})
+
+
+def ecrire_profil(nom, T, W, exemples):
+    """Garde les 60 derniers exemples de chaque chiffre."""
+    os.makedirs(PROFILS, exist_ok=True)
+    tmp = fichier_profil(nom) + ".tmp.npz"
+    np.savez_compressed(tmp, T_perso=T, W_perso=W, **{f"S{d}": np.array(v[-60:]) for d, v in exemples.items() if v})
+    os.replace(tmp, fichier_profil(nom))      # une coupure en cours d'écriture n'abîme pas le profil
+
+
+def charger_modeles(profil=None):
+    """{police: (T[10,WH,WW], W[10,WH,WW])}. Avec un profil : sa police seulement."""
     out = {}
-    for nom in ("chiffres.npz", "chiffres_perso.npz"):
+    noms = ("chiffres.npz", "chiffres_perso.npz")
+    if profil and os.path.exists(fichier_profil(profil)):
+        noms = (fichier_profil(profil),)
+    for nom in noms:
         p = os.path.join(ICI, nom)
         if os.path.exists(p):
             with np.load(p) as z:
@@ -48,9 +79,10 @@ def carte(I, w, wa):
 
 
 class Lecteur:
-    def __init__(self, zone, modeles=None):
+    def __init__(self, zone, modeles=None, profil=None):
         self.zone = tuple(int(v) for v in zone)
-        self.modeles = modeles or charger_modeles()
+        self.profil = profil
+        self.modeles = modeles or charger_modeles(profil)
         self.ok = self.sur = False
         self.marge = max(8, int(0.45 * self.zone[3]))
 
@@ -211,19 +243,30 @@ class Lecteur:
             return None, 0.0
         return v, min(cu, diz[1])
 
+    def extraire(self, exemples):
+        """{chiffre: [cases]} à partir de [(crop, valeur)]."""
+        out = {}
+        for crop, val in exemples:
+            for z, ch in zip(self.cases(crop), reversed(str(int(val)))):
+                out.setdefault(int(ch), []).append(z[JIT:-JIT, JIT:-JIT].copy())
+        return out
+
     # ---------- apprentissage d'une police inconnue ----------
     def apprendre(self, exemples, autres=()):
-        """exemples : [(crop, valeur)]. Ajoute les chiffres vus aux modèles « perso »."""
+        """exemples : [(crop, valeur)].
+
+        Sans profil : écrit chiffres_perso.npz. Avec un profil : les exemples (seulement les nouveaux)
+        s'ajoutent à ceux déjà gardés sur le disque.
+        """
         if not self.ok:
             raise ValueError("Je ne trouve aucun chiffre dans cette zone. Redessine-la un peu plus grande.")
         base = self.modeles[self.police]
         yy, xx = np.mgrid[0:WH, 0:WW]
         # forme large d'un chiffre : on ignore ce qui est loin autour
         cadre = 1 / (1 + np.exp((np.abs(yy - WH / 2 + .5) - GH / 2 - 1) * 2)) / (1 + np.exp((np.abs(xx - WW / 2 + .5) - 9) * 2))
-        surs = {}
-        for crop, val in exemples:
-            for z, ch in zip(self.cases(crop), reversed(str(int(val)))):
-                surs.setdefault(int(ch), []).append(z[JIT:-JIT, JIT:-JIT])
+        surs = lire_profil(self.profil)[2] if self.profil else {}
+        for d, v in self.extraire(exemples).items():
+            surs.setdefault(d, []).extend(v)
         tas = {d: list(v) for d, v in surs.items()}
         for tour in range(4):
             T, W = base[0].copy(), base[1].copy()
@@ -245,8 +288,11 @@ class Lecteur:
                     d = int(o[0])
                     if d in surs and s[d] > .78 and s[d] - s[o[1]] > .04 and len(tas[d]) < 40:
                         tas[d].append(z[JIT:-JIT, JIT:-JIT])
-        np.savez_compressed(os.path.join(ICI, "chiffres_perso.npz"), T_perso=T, W_perso=W)
-        self.modeles = charger_modeles()
+        if self.profil:
+            ecrire_profil(self.profil, T, W, surs)
+        else:
+            np.savez_compressed(os.path.join(ICI, "chiffres_perso.npz"), T_perso=T, W_perso=W)
+        self.modeles = charger_modeles(self.profil)
 
 def nettoyer(brut, fps=30):
     """Maintient la dernière valeur lisible. Renvoie (courbe, masque des images maintenues)."""
@@ -283,3 +329,42 @@ def nettoyer(brut, fps=30):
     y = b[idx]
     y[np.isnan(y)] = b[np.flatnonzero(~tenu)[0]]   # avant la première lecture : on prend la première
     return y, tenu
+
+
+def bloc_autour(tenu, i):
+    """(début, fin) du morceau illisible (ou lisible) qui contient l'image i."""
+    a = b = i
+    while a > 0 and tenu[a - 1] == tenu[i]:
+        a -= 1
+    while b < len(tenu) - 1 and tenu[b + 1] == tenu[i]:
+        b += 1
+    return a, b
+
+
+def appliquer_cles(base, tenu, cles):
+    """Courbe finale = courbe lue + images clés {image: valeur} posées à la main.
+
+    Une clé fixe toujours son image. Dans un morceau illisible qui contient des clés, les gaz
+    varient en ligne droite : dernière valeur lue -> clés -> prochaine valeur lue.
+    """
+    n = len(base)
+    y = np.array(base, float)
+    cles = {int(i): float(v) for i, v in cles.items() if 0 <= int(i) < n}
+    for i, v in cles.items():
+        y[i] = v
+    faits = set()
+    for i in sorted(cles):
+        if not tenu[i]:
+            continue
+        a, b = bloc_autour(tenu, i)
+        if a in faits:
+            continue
+        faits.add(a)
+        pts = {k: v for k, v in cles.items() if a <= k <= b}
+        if a > 0:
+            pts[a - 1] = y[a - 1]
+        if b < n - 1:
+            pts[b + 1] = y[b + 1]
+        x = sorted(pts)
+        y[a:b + 1] = np.interp(np.arange(a, b + 1), x, [pts[k] for k in x])
+    return y

@@ -205,12 +205,20 @@ def synthese(t, gaz, rot, taille, tension, vent=1.0, degradation=0.5, couper=Tru
     # en vol lent il reste un peu d'air ; moteurs coupés, presque rien
     vv = vent * (.025 + .085 * vit ** 1.5 + .025 * rotation) * (.25 + .75 * np.clip(tours / p["mini"], 0, 1))
     vr = vent * (.006 + .022 * vit ** 2)
+    # le vent du curseur, à l'échelle des moteurs (environ 0,4 en vol tranquille) : rien à 0 %,
+    # un fond qui monte doucement, et de grosses bourrasques vers 100 %
+    force = vent / 2
+    fond = .3 * force ** 1.5 * (.7 + .6 * np.clip(vit, 0, 1)) * (.35 + .65 * np.clip(tours / p["mini"], 0, 1))
+    pointe = .6 * force ** 2
 
     b_vent = [Bruit([60, 700], "bandpass", 200 + c) for c in (0, 1)]
     b_raf = [Bruit(7, "lowpass", 210 + c) for c in (0, 1)]
     b_air = [Bruit([700, 6000], "bandpass", 220 + c) for c in (0, 1)]
     b_wash = [Bruit([90, 450], "bandpass", 230 + c) for c in (0, 1)]
     b_hach = Bruit(22, "lowpass", 240)
+    b_force = Bruit(.7, "lowpass", 250)         # quand arrive une bourrasque, et avec quelle force
+    b_grave = [Bruit([50, 450], "bandpass", 260 + c) for c in (0, 1)]
+    b_siffle = [Bruit([500, 2500], "bandpass", 270 + c) for c in (0, 1)]
     hp = filtre(p["coupebas"], "highpass", 2, 2)
     dur = filtre([2500, 5000], "bandpass", 1, 2)
     lp = filtre(14000, "lowpass", 2, 2)
@@ -227,8 +235,10 @@ def synthese(t, gaz, rot, taille, tension, vent=1.0, degradation=0.5, couper=Tru
             g = np.stack([sum(r[0] for r in res), sum(r[1] for r in res)], 1)
             w, v1, v2 = U(wash), U(vv), U(vr)
             g *= (1 + .30 * w * np.clip(b_hach(m), -2.2, 2.2))[:, None]
+            niveau = U(fond) + pointe * np.clip(b_force(m) - .2, 0, 2.2).astype(np.float32)
             for c in (0, 1):
-                g[:, c] += b_vent[c](m) * (1 + .35 * b_raf[c](m)) * v1 + b_air[c](m) * v2 + b_wash[c](m) * .11 * w
+                g[:, c] += b_vent[c](m) * (1 + .35 * b_raf[c](m)) * v1 + b_air[c](m) * v2 + b_wash[c](m) * .11 * w * min(1, 4 * vent)
+                g[:, c] += niveau * (.9 * b_grave[c](m) + .35 * b_siffle[c](m))
             g = hp(g)
             g -= .22 * dur(g)
             out[i0:i0 + m] = lp(g)
